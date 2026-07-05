@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMDb India Movie Predictor</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Header -->
+        <header class="sidebar-header">
+            <div class="brand">
+                <span class="logo-icon">🎬</span>
+                <h1>IMDb India</h1>
+            </div>
+            <p class="tagline">Rating Prediction Tool</p>
+            <div class="instructions">
+                <h3>About this project:</h3>
+                <p>This simple application predicts the IMDb rating of an Indian film by evaluating its Genre, Director, Cast, Release Year, Duration, and expected Votes against historical dataset trends.</p>
+            </div>
+            <div class="footer-note">
+                <p>Data Science Internship Task</p>
+                <p class="author">Submitted by Alance Tanwar</p>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Left Panel: Input Form -->
+            <section class="panel form-panel">
+                <h2 class="panel-title">Movie Attributes</h2>
+                <form id="prediction-form" autocomplete="off">
+                    
+                    <div class="input-group">
+                        <label for="genre-input">Genre</label>
+                        <div class="autocomplete-wrapper">
+                            <input type="text" id="genre-input" placeholder="e.g. Drama" required>
+                            <div id="genre-suggestions" class="autocomplete-suggestions"></div>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="director-input">Director</label>
+                        <div class="autocomplete-wrapper">
+                            <input type="text" id="director-input" placeholder="e.g. Yash Chopra" required>
+                            <div id="director-suggestions" class="autocomplete-suggestions"></div>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="actor1-input">Lead Actor</label>
+                        <div class="autocomplete-wrapper">
+                            <input type="text" id="actor1-input" placeholder="e.g. Amitabh Bachchan" required>
+                            <div id="actor1-suggestions" class="autocomplete-suggestions"></div>
+                        </div>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="actor2-input">Supporting Actor 1</label>
+                            <div class="autocomplete-wrapper">
+                                <input type="text" id="actor2-input" placeholder="e.g. Shashi Kapoor" required>
+                                <div id="actor2-suggestions" class="autocomplete-suggestions"></div>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="actor3-input">Supporting Actor 2</label>
+                            <div class="autocomplete-wrapper">
+                                <input type="text" id="actor3-input" placeholder="e.g. Rishi Kapoor" required>
+                                <div id="actor3-suggestions" class="autocomplete-suggestions"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="input-row-three">
+                        <div class="input-group">
+                            <label for="year-input">Year</label>
+                            <input type="number" id="year-input" min="1900" max="2030" value="2020" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="duration-input">Duration (min)</label>
+                            <input type="number" id="duration-input" min="10" max="400" value="130" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="votes-input">Votes</label>
+                            <input type="number" id="votes-input" min="1" max="1000000" value="1000" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submit-btn" class="submit-btn">Predict Rating</button>
+                </form>
+            </section>
+
+            <!-- Right Panel: Results & Visualizations -->
+            <section class="panel results-panel" id="results-panel">
+                <div class="results-placeholder" id="results-placeholder">
+                    <div class="placeholder-icon">🎞️</div>
+                    <h3>No Prediction Generated</h3>
+                    <p>Enter movie details on the left and click "Predict Rating" to view the estimated IMDb rating and list of similar movies.</p>
+                </div>
+
+                <div class="results-content hidden" id="results-content">
+                    <h2 class="panel-title text-center">Prediction Results</h2>
+                    
+                    <!-- Gauge / Speedometer Area -->
+                    <div class="gauge-card">
+                        <div class="gauge-wrapper">
+                            <svg class="gauge-svg" viewBox="0 0 100 100">
+                                <circle class="gauge-track" cx="50" cy="50" r="40" />
+                                <circle class="gauge-fill" id="gauge-fill" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2" />
+                            </svg>
+                            <div class="gauge-center">
+                                <span class="rating-value" id="rating-value">0.0</span>
+                                <span class="rating-max">/ 10</span>
+                            </div>
+                        </div>
+                        <div class="rating-verdict" id="rating-verdict">Average</div>
+                    </div>
+
+                    <!-- Verdict explanation card -->
+                    <div class="verdict-detail-card" id="verdict-detail-card">
+                        <p id="verdict-explanation"></p>
+                    </div>
+
+                    <!-- Similar Movies Section -->
+                    <div class="similar-movies-container">
+                        <h3>Similar Movies on IMDb</h3>
+                        <div class="similar-movies-list" id="similar-movies-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Data variables passed from Python -->
+    <script>
+        const genres = {{ genres|tojson|safe }};
+        const directors = {{ directors|tojson|safe }};
+        const actors = {{ actors|tojson|safe }};
+    </script>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
